@@ -1,11 +1,19 @@
-# GunCon3 for Batocera: 100% CPU fix
+# GunCon3 for Batocera: 100% CPU fix and saved calibration
 
 Fixed copy of the Batocera `guncon3` package
 ([`package/batocera/controllers/guns/guncon3`](https://github.com/batocera-linux/batocera.linux/tree/master/package/batocera/controllers/guns/guncon3),
 taken from upstream commit `05e5cb75bf780fa3b0d663252c179091ed833145`), with an
 install script for a running Batocera system.
 
-Version history: [CHANGELOG.md](CHANGELOG.md) and
+## What's new
+
+| Version | Date | Changes |
+|---|---|---|
+| [**v1.1.0**](https://github.com/aki76pl/guncon3-batocera/releases/tag/v1.1.0) (latest) | 2026-12-07 | Calibration is saved and restored on replug and reboot. Fix: a second calibration reused the shots of the first one. |
+| [v1.0.1](https://github.com/aki76pl/guncon3-batocera/releases/tag/v1.0.1) | 2026-12-04 | Verbose comments removed; same code as merged into Batocera ([#17580](https://github.com/batocera-linux/batocera.linux/pull/17580)). |
+| [v1.0.0](https://github.com/aki76pl/guncon3-batocera/releases/tag/v1.0.0) | 2026-12-04 | First release: calibrator no longer uses 100% CPU; clean exit on unplug; `install.sh` / `uninstall.sh`. |
+
+Full details: [CHANGELOG.md](CHANGELOG.md) and
 [releases](https://github.com/aki76pl/guncon3-batocera/releases).
 
 ## The problem
@@ -105,6 +113,13 @@ odpytywał pistolet w pętli bez czekania. Instalacja: polecenia z sekcji
 Kalibracja jest zapisywana w `/userdata/system/configs/guncon3/calibration.json`
 i wczytywana przy każdym podłączeniu pistoletu, więc nie trzeba jej powtarzać.
 Ponowna kalibracja (przytrzymanie przycisku przez 3 s) nadpisuje plik.
+
+Zmiany w kolejnych wersjach:
+- **v1.1.0** (2026-12-07): zapis kalibracji między uruchomieniami; poprawka
+  ponownej kalibracji w tej samej sesji.
+- **v1.0.1** (2026-12-04): usunięte komentarze, ten sam kod co w Batocerze.
+- **v1.0.0** (2026-12-04): pierwsza wersja, poprawka 100% CPU, skrypty
+  `install.sh` i `uninstall.sh`.
 
 ## License
 
