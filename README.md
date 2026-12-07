@@ -32,6 +32,27 @@ Only `package/guncon3/batocera-guncon3-calibrator` differs from upstream:
 
 Measured with a mocked device: 2.00 s of CPU per 2 s before, 0.00 s after.
 
+The CPU fix was merged upstream in
+[batocera-linux/batocera.linux#17580](https://github.com/batocera-linux/batocera.linux/pull/17580).
+
+## Saved calibration
+
+Not upstream (yet). After a calibration the result is written to
+`/userdata/system/configs/guncon3/calibration.json`. When the gun is plugged
+in again, or after a reboot, the calibrator reads that file and creates the
+calibrated device with the saved range, so there is no need to calibrate every
+time. Holding the calibration button for 3 s still recalibrates and overwrites
+the file. A missing or broken file means the gun starts uncalibrated, as before.
+
+Also fixed: a second calibration in the same session reused the shots of the
+first one.
+
+Limits:
+- one calibration file for all GunCon3s: with two guns, the last one
+  calibrated wins;
+- recalibrate after moving the screen or the sensors;
+- delete the file to go back to an uncalibrated start.
+
 All other files are unchanged and included so the whole package can be
 reinstalled or rebuilt.
 
@@ -63,7 +84,7 @@ run `install.sh` once more after upgrading if the fix is not upstream yet.
 bash uninstall.sh
 ```
 
-restores the backed-up originals.
+restores the backed-up originals. The saved calibration file is left in place.
 
 ## Rebuilding Batocera with the fix
 
@@ -77,6 +98,10 @@ Poprawka błędu, przez który przy podłączonym GunCon3 jeden rdzeń procesora
 cały czas obciążony w 100%. Winny był skrypt `batocera-guncon3-calibrator`, który
 odpytywał pistolet w pętli bez czekania. Instalacja: polecenia z sekcji
 „Install on Batocera” przez SSH jako `root`, potem odłącz i podłącz pistolet.
+
+Kalibracja jest zapisywana w `/userdata/system/configs/guncon3/calibration.json`
+i wczytywana przy każdym podłączeniu pistoletu, więc nie trzeba jej powtarzać.
+Ponowna kalibracja (przytrzymanie przycisku przez 3 s) nadpisuje plik.
 
 ## License
 

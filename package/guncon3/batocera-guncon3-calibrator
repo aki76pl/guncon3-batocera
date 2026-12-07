@@ -7,6 +7,10 @@ import sys
 import math
 import os
 import select
+import json
+
+CALIB_FILE = "/userdata/system/configs/guncon3/calibration.json"
+DEFAULT_RANGE = (-32766, 32767)
 
 
 class DeviceGone(Exception):
@@ -59,6 +63,34 @@ class Calibration:
         os.system(cmd1)
         os.system(cmd2)
 
+    def save(self, path):
+        data = {"minX": round(self.minX_dev), "maxX": round(self.maxX_dev),
+                "minY": round(self.minY_dev), "maxY": round(self.maxY_dev)}
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(data, f)
+            os.replace(tmp, path)
+            print("Calibration saved to " + path)
+        except OSError as e:
+            print(f"Cannot save calibration: {e}")
+
+    def load(self, path):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+            minX, maxX = int(data["minX"]), int(data["maxX"])
+            minY, maxY = int(data["minY"]), int(data["maxY"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+        if minX >= maxX or minY >= maxY:
+            return False
+        self.minX_dev, self.maxX_dev = minX, maxX
+        self.minY_dev, self.maxY_dev = minY, maxY
+        print("Calibration loaded from " + path)
+        return True
+
 
 class Emulated_gun:
     def __init__(self):
@@ -70,7 +102,7 @@ class Emulated_gun:
         self.pLast = [0, 0]
         self.calibrated = 0
 
-    def open(self, name):
+    def open(self, name, x_range=DEFAULT_RANGE, y_range=DEFAULT_RANGE):
         evkeys = []
         for x in range(ecodes.KEY_MAX):
             if x not in [
@@ -93,8 +125,8 @@ class Emulated_gun:
 
         self.target = evdev.UInput(name=name+" calibrated", events={
             ecodes.EV_ABS: [
-                (ecodes.ABS_X, evdev.AbsInfo(value=0, min=-32766, max=32767, fuzz=0, flat=0, resolution=1)),
-                (ecodes.ABS_Y, evdev.AbsInfo(value=0, min=-32766, max=32767, fuzz=0, flat=0, resolution=1))
+                (ecodes.ABS_X, evdev.AbsInfo(value=0, min=x_range[0], max=x_range[1], fuzz=0, flat=0, resolution=1)),
+                (ecodes.ABS_Y, evdev.AbsInfo(value=0, min=y_range[0], max=y_range[1], fuzz=0, flat=0, resolution=1))
             ],
             ecodes.EV_KEY: evkeys})
         self.path = self.target.device.path
@@ -254,10 +286,13 @@ def main():
     gun = Gun(device_path, bCalibration)
 
 
-    egun = Emulated_gun()
-    egun.open(gun.name)
-
     cal = Calibration()
+    egun = Emulated_gun()
+    if cal.load(CALIB_FILE):
+        egun.open(gun.name, (cal.minX_dev, cal.maxX_dev), (cal.minY_dev, cal.maxY_dev))
+        egun.calibrated = 1
+    else:
+        egun.open(gun.name)
     calibration_step = 0
     print("Init while")
     try:
@@ -267,12 +302,13 @@ def main():
                 # set to center the pointer
                 if egun.calibrated == 1:
                     # reset values
-                    cal.minX_dev = cal.minY_dev = -32766
-                    cal.maxX_dev = cal.maxY_dev = 32767
+                    cal.minX_dev = cal.minY_dev = DEFAULT_RANGE[0]
+                    cal.maxX_dev = cal.maxY_dev = DEFAULT_RANGE[1]
                     cal.set_Calibration(egun.path)
                     egun.calibrated = 0
                 if cal.calibration_step == 0:
                     print("Calibrate")
+                    cal.dev_point = []
                     egun.set_event(ecodes.EV_KEY, ecodes.KEY_CONFIG, 1)
                     egun.calibrated = 0
                     # pos to center
@@ -307,6 +343,7 @@ def main():
                     time.sleep(1)
                     cal.calculate()
                     cal.set_Calibration(egun.path)
+                    cal.save(CALIB_FILE)
                     egun.calibrated = 1
                     gun.clear_events()
             else:
