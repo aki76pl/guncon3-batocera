@@ -5,6 +5,9 @@ Fixed copy of the Batocera `guncon3` package
 taken from upstream commit `05e5cb75bf780fa3b0d663252c179091ed833145`), with an
 install script for a running Batocera system.
 
+Version history: [CHANGELOG.md](CHANGELOG.md) and
+[releases](https://github.com/aki76pl/guncon3-batocera/releases).
+
 ## The problem
 
 With a Namco GunCon3 connected, one CPU core stays at 100% the whole time.
